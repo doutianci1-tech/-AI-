@@ -4,19 +4,31 @@ import { ProgressBar } from '@/components/gamification/ProgressBar'
 import { PointsBadge } from '@/components/gamification/PointsBadge'
 import { StreakIndicator } from '@/components/gamification/StreakIndicator'
 import { useNavigate } from 'react-router-dom'
+import { useSessionContext } from '@/hooks/SessionContext'
+import { getSecondSubject } from '@/hooks/useSession'
 
 export function HomePage() {
   const navigate = useNavigate()
+  const {
+    currentPhase,
+    dayNumber,
+    points,
+    rewardProgress,
+    phaseInfo,
+  } = useSessionContext()
+
+  const secondSubject = getSecondSubject(dayNumber)
+  const subjectLabel = secondSubject === 'chinese' ? '语文阅读' : '英语挑战'
 
   return (
     <PageContainer>
       {/* 问候横幅 */}
       <div className="bg-brand-100 rounded-2xl p-5 mb-5">
         <h2 className="text-lg font-semibold text-brand-800">
-          早上好，小语！☀️
+          {dayNumber <= 1 ? '欢迎来到你的学习冒险！☀️' : `早上好，小语！☀️`}
         </h2>
         <p className="text-sm text-brand-600 mt-1">
-          今天是第 8 天 · 连续打卡中 🔥
+          今天是第 {dayNumber} 天 · {points.streakDays > 0 ? `连续打卡 ${points.streakDays} 天 🔥` : '今天刚开始～'}
         </p>
       </div>
 
@@ -28,42 +40,59 @@ export function HomePage() {
 
       {/* 统计条 */}
       <div className="flex gap-4 my-5">
-        <StreakIndicator streak={8} />
-        <PointsBadge points={188} size="md" />
+        <StreakIndicator streak={points.streakDays} />
+        <PointsBadge points={points.totalPoints} size="md" />
         <div className="flex items-center gap-1.5 bg-success-50 text-success-600 px-3 py-2 rounded-xl text-sm font-medium">
-          🎓 本周毕业 3 张
+          🎓 累计 {points.totalPoints} 分
         </div>
       </div>
 
       {/* 奖励进度 */}
       <div className="space-y-3 mb-6">
-        <ProgressBar current={32} target={50} label="🧋 奶茶" variant="milk-tea" />
-        <ProgressBar current={32} target={120} label="🥩 烤肉" variant="bbq" />
-        <ProgressBar current={47} target={100} label="🐶 小狗" variant="puppy" />
+        <ProgressBar
+          current={rewardProgress.milkTea}
+          target={100}
+          label="🧋 奶茶 (50分)"
+          variant="milk-tea"
+        />
+        <ProgressBar
+          current={rewardProgress.bbq}
+          target={100}
+          label="🥩 烤肉 (120分)"
+          variant="bbq"
+        />
+        <ProgressBar
+          current={rewardProgress.puppy}
+          target={100}
+          label="🐶 小狗 (500分)"
+          variant="puppy"
+        />
       </div>
 
       {/* 今日任务清单 */}
       <div className="bg-surface-1 rounded-2xl p-5 mb-6">
-        <h3 className="font-semibold text-text-primary mb-3">今日关卡</h3>
+        <h3 className="font-semibold text-text-primary mb-3">
+          今日关卡 · 当前：{phaseInfo.emoji} {phaseInfo.label}
+        </h3>
         <div className="space-y-2">
-          {[
-            { name: '数学攻坚（30分钟）', time: '09:10-09:40', points: '+2/题', done: false },
-            { name: '语文阅读（30分钟）', time: '09:50-10:20', points: '+2/题', done: false },
-            { name: '错题归纳 + 画卡片', time: '10:30-10:50', points: '+5/张', done: false },
-          ].map((task, i) => (
-            <div
-              key={i}
-              className="flex items-center gap-3 py-2 px-3 rounded-xl hover:bg-surface-2/50 transition-colors"
-            >
-              <div className="w-5 h-5 rounded-full border-2 border-surface-2 flex-shrink-0" />
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-text-primary">{task.name}</p>
-                <p className="text-xs text-text-tertiary">
-                  {task.time} · {task.points}
-                </p>
-              </div>
-            </div>
-          ))}
+          <TaskRow
+            name="数学攻坚（30分钟）"
+            time="09:10-09:40"
+            points="+2/题"
+            active={currentPhase === 'math'}
+          />
+          <TaskRow
+            name={`${subjectLabel}（30分钟）`}
+            time="09:50-10:20"
+            points="+2/题"
+            active={currentPhase === 'chinese' || currentPhase === 'english'}
+          />
+          <TaskRow
+            name="错题归纳 + 画卡片"
+            time="10:30-10:50"
+            points="+5/张"
+            active={currentPhase === 'review'}
+          />
         </div>
       </div>
 
@@ -72,8 +101,48 @@ export function HomePage() {
         onClick={() => navigate('/chat')}
         className="w-full py-4 rounded-2xl bg-brand-500 text-white font-semibold text-lg shadow-glow-purple hover:bg-brand-600 transition-all active:scale-[0.98] flex items-center justify-center gap-2"
       >
-        🚀 开始今天的学习
+        {currentPhase === 'opening'
+          ? '🚀 开始今天的学习'
+          : '💬 继续对话'}
       </button>
     </PageContainer>
+  )
+}
+
+/** 单个任务行 */
+function TaskRow({
+  name,
+  time,
+  points,
+  active,
+}: {
+  name: string
+  time: string
+  points: string
+  active: boolean
+}) {
+  return (
+    <div
+      className={`flex items-center gap-3 py-2 px-3 rounded-xl transition-colors ${
+        active ? 'bg-brand-50 ring-1 ring-brand-200' : 'hover:bg-surface-2/50'
+      }`}
+    >
+      <div
+        className={`w-5 h-5 rounded-full border-2 flex-shrink-0 ${
+          active ? 'border-brand-400 bg-brand-400' : 'border-surface-2'
+        }`}
+      />
+      <div className="flex-1 min-w-0">
+        <p className="text-sm font-medium text-text-primary">{name}</p>
+        <p className="text-xs text-text-tertiary">
+          {time} · {points}
+        </p>
+      </div>
+      {active && (
+        <span className="text-xs px-2 py-0.5 bg-brand-100 text-brand-600 rounded-full font-medium animate-pulse">
+          进行中
+        </span>
+      )}
+    </div>
   )
 }

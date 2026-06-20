@@ -1,4 +1,5 @@
 import { Routes, Route } from 'react-router-dom'
+import { SessionProvider } from '@/hooks/SessionContext'
 import { AppShell } from '@/components/layout/AppShell'
 import { SplashPage } from '@/pages/child/SplashPage'
 import { HomePage } from '@/pages/child/HomePage'
@@ -13,24 +14,26 @@ import { WeeklyReportPage } from '@/pages/parent/WeeklyReportPage'
 
 export default function App() {
   return (
-    <Routes>
-      {/* 启动页 — 无 chrome */}
-      <Route path="/" element={<SplashPage />} />
+    <SessionProvider>
+      <Routes>
+        {/* 启动页 — 无 chrome */}
+        <Route path="/" element={<SplashPage />} />
 
-      {/* 孩子端 — 包裹在 AppShell 内 */}
-      <Route element={<AppShell />}>
-        <Route path="/home" element={<HomePage />} />
-        <Route path="/chat" element={<ChatPage />} />
-        <Route path="/cards" element={<ErrorCardsPage />} />
-        <Route path="/cards/:cardId" element={<CardDetailPage />} />
-        <Route path="/rewards" element={<RewardsPage />} />
-        <Route path="/settings" element={<SettingsPage />} />
-      </Route>
+        {/* 孩子端 — 包裹在 AppShell 内 */}
+        <Route element={<AppShell />}>
+          <Route path="/home" element={<HomePage />} />
+          <Route path="/chat" element={<ChatPage />} />
+          <Route path="/cards" element={<ErrorCardsPage />} />
+          <Route path="/cards/:cardId" element={<CardDetailPage />} />
+          <Route path="/rewards" element={<RewardsPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+        </Route>
 
-      {/* 家长端 — 独立布局 */}
-      <Route path="/parent" element={<ParentLoginPage />} />
-      <Route path="/parent/brief" element={<DailyBriefPage />} />
-      <Route path="/parent/report" element={<WeeklyReportPage />} />
-    </Routes>
+        {/* 家长端 — 独立布局 */}
+        <Route path="/parent" element={<ParentLoginPage />} />
+        <Route path="/parent/brief" element={<DailyBriefPage />} />
+        <Route path="/parent/report" element={<WeeklyReportPage />} />
+      </Routes>
+    </SessionProvider>
   )
 }

@@ -3,6 +3,44 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import path from 'node:path'
+import { readFileSync, existsSync } from 'node:fs'
+
+// ===== 手动加载 .env（加载非 VITE_ 前缀的后端变量） =====
+function loadEnvFile() {
+  const envPath = path.resolve(__dirname, '..', '.env')
+  if (!existsSync(envPath)) {
+    console.log('[env] .env 文件不存在，使用默认值')
+    return
+  }
+
+  const content = readFileSync(envPath, 'utf-8')
+  for (const line of content.split('\n')) {
+    const trimmed = line.trim()
+    // 跳过空行和注释
+    if (!trimmed || trimmed.startsWith('#')) continue
+    const eqIdx = trimmed.indexOf('=')
+    if (eqIdx === -1) continue
+
+    const key = trimmed.slice(0, eqIdx).trim()
+    let value = trimmed.slice(eqIdx + 1).trim()
+
+    // 去掉引号
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1)
+    }
+
+    // 只在未设置时赋值（系统环境变量优先级更高）
+    if (!process.env[key]) {
+      process.env[key] = value
+    }
+  }
+  console.log('[env] .env 已加载')
+}
+
+loadEnvFile()
 
 export default defineConfig({
   plugins: [
@@ -53,6 +91,14 @@ export default defineConfig({
         ],
       },
     }),
+    // API 中间件（仅开发模式）
+    {
+      name: 'api-middleware',
+      async configureServer(server) {
+        const { setupApiMiddleware } = await import('../api/dev-middleware.js')
+        setupApiMiddleware(server)
+      },
+    },
   ],
   resolve: {
     alias: {

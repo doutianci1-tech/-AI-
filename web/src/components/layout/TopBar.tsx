@@ -5,6 +5,8 @@ import type { SubjectType } from '@/types'
 interface TopBarProps {
   phase?: { name: string; subject: SubjectType }
   timeRemaining?: number
+  timerDisplay?: string
+  isBreak?: boolean
   points: number
   streak: number
   variant: 'compact' | 'full'
@@ -18,13 +20,14 @@ const subjectColors: Record<SubjectType, string> = {
   review: 'bg-review text-white',
 }
 
-function formatTime(seconds: number): string {
-  const m = Math.floor(seconds / 60)
-  const s = seconds % 60
-  return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`
-}
-
-export function TopBar({ phase, timeRemaining, points, streak, variant }: TopBarProps) {
+export function TopBar({
+  phase,
+  timerDisplay,
+  isBreak,
+  points,
+  streak,
+  variant,
+}: TopBarProps) {
   const navigate = useNavigate()
 
   return (
@@ -45,16 +48,22 @@ export function TopBar({ phase, timeRemaining, points, streak, variant }: TopBar
       {/* 阶段胶囊 */}
       {phase && (
         <span
-          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${subjectColors[phase.subject]}`}
+          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${
+            isBreak ? 'bg-warm-400 text-dark-900' : subjectColors[phase.subject]
+          }`}
         >
           {phase.name}
         </span>
       )}
 
       {/* 倒计时 */}
-      {timeRemaining !== undefined && (
-        <span className="text-sm font-mono tabular-nums text-white/80">
-          {formatTime(timeRemaining)}
+      {timerDisplay && (
+        <span
+          className={`text-sm font-mono tabular-nums ${
+            isBreak ? 'text-warm-300' : 'text-white/80'
+          }`}
+        >
+          {timerDisplay}
         </span>
       )}
 

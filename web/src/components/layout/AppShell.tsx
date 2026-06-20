@@ -2,22 +2,32 @@ import { useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { TopBar } from './TopBar'
 import { BottomNav } from './BottomNav'
-import type { TabId, SubjectType } from '@/types'
+import { useSessionContext } from '@/hooks/SessionContext'
+import type { TabId } from '@/types'
+import type { SessionPhase } from '@/hooks/useSession'
+
+/** 阶段 → TopBar 显示的学科颜色 */
+function getSubjectForPhase(phase: SessionPhase): 'math' | 'chinese' | 'english' | 'review' {
+  if (phase === 'math') return 'math'
+  if (phase === 'chinese') return 'chinese'
+  if (phase === 'english') return 'english'
+  return 'review'
+}
 
 export function AppShell() {
   const location = useLocation()
   const [activeTab, setActiveTab] = useState<TabId>(getTabFromPath(location.pathname))
 
+  const {
+    currentPhase,
+    phaseInfo,
+    timeRemaining,
+    points,
+    formatTimeRemaining,
+  } = useSessionContext()
+
   // 判断是否隐藏 chrome（聊天页全屏沉浸）
   const isChat = location.pathname === '/chat'
-
-  // Mock 数据 — 后续从 context / API 获取
-  const mockPhase: { name: string; subject: SubjectType } | undefined = isChat
-    ? { name: '数学攻坚', subject: 'math' as const }
-    : undefined
-  const mockPoints = 188
-  const mockStreak = 8
-  const mockTime = 1520 // 25:20
 
   function getTabFromPath(path: string): TabId {
     if (path.includes('/chat')) return 'chat'
@@ -33,11 +43,16 @@ export function AppShell() {
   return (
     <div className="flex flex-col min-h-dvh bg-surface-0">
       <TopBar
-        phase={mockPhase}
-        timeRemaining={isChat ? mockTime : undefined}
-        points={mockPoints}
-        streak={mockStreak}
+        phase={{
+          name: phaseInfo.label,
+          subject: getSubjectForPhase(currentPhase),
+        }}
+        timeRemaining={isChat ? timeRemaining : undefined}
+        points={points.totalPoints}
+        streak={points.streakDays}
         variant={isChat ? 'compact' : 'full'}
+        timerDisplay={isChat ? formatTimeRemaining() : undefined}
+        isBreak={phaseInfo.isBreak}
       />
       <main className="flex-1 overflow-y-auto">
         <Outlet />
