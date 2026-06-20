@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { ChatView } from '@/components/chat/ChatView'
-import { useSessionContext } from '@/hooks/SessionContext'
+import { useAppState } from '@/hooks/AppStateProvider'
 import { DEFAULT_STUDENT } from '@/lib/types'
 import type { SessionContext } from '@/lib/types'
 import type { SessionPhase } from '@/hooks/useSession'
@@ -21,7 +21,7 @@ export function ChatPage() {
     dayNumber,
     points,
     rewardProgress,
-  } = useSessionContext()
+  } = useAppState()
 
   // 从全局会话状态构建 API 所需的上下文
   const context: SessionContext = useMemo(

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { TopBar } from './TopBar'
 import { BottomNav } from './BottomNav'
-import { useSessionContext } from '@/hooks/SessionContext'
+import { useAppState } from '@/hooks/AppStateProvider'
 import type { TabId } from '@/types'
 import type { SessionPhase } from '@/hooks/useSession'
 
@@ -24,7 +24,7 @@ export function AppShell() {
     timeRemaining,
     points,
     formatTimeRemaining,
-  } = useSessionContext()
+  } = useAppState()
 
   // 判断是否隐藏 chrome（聊天页全屏沉浸）
   const isChat = location.pathname === '/chat'

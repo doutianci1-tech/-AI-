@@ -4,8 +4,7 @@ import { ProgressBar } from '@/components/gamification/ProgressBar'
 import { PointsBadge } from '@/components/gamification/PointsBadge'
 import { StreakIndicator } from '@/components/gamification/StreakIndicator'
 import { useNavigate } from 'react-router-dom'
-import { useSessionContext } from '@/hooks/SessionContext'
-import { getSecondSubject } from '@/hooks/useSession'
+import { useAppState } from '@/hooks/AppStateProvider'
 
 export function HomePage() {
   const navigate = useNavigate()
@@ -15,9 +14,10 @@ export function HomePage() {
     points,
     rewardProgress,
     phaseInfo,
-  } = useSessionContext()
+    getSecondSubject,
+  } = useAppState()
 
-  const secondSubject = getSecondSubject(dayNumber)
+  const secondSubject = getSecondSubject()
   const subjectLabel = secondSubject === 'chinese' ? '语文阅读' : '英语挑战'
 
   return (

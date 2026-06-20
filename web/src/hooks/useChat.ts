@@ -14,6 +14,7 @@ interface UseChatOptions {
   student: StudentProfile
   context: SessionContext
   initialMessages?: ChatMessage[]
+  onMessageSent?: () => void
 }
 
 interface UseChatReturn {
@@ -28,6 +29,7 @@ export function useChat({
   student,
   context,
   initialMessages = [],
+  onMessageSent,
 }: UseChatOptions): UseChatReturn {
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages)
   const [isStreaming, setIsStreaming] = useState(false)
@@ -54,6 +56,7 @@ export function useChat({
         createdAt: new Date(),
       }
       setMessages((prev) => [...prev, userMsg])
+      onMessageSent?.()
 
       // 2. 添加空的 AI 消息（流式填充）
       const aiMsgId = `ai-${Date.now()}`

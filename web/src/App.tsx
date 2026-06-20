@@ -1,5 +1,5 @@
 import { Routes, Route } from 'react-router-dom'
-import { SessionProvider } from '@/hooks/SessionContext'
+import { AppStateProvider } from '@/hooks/AppStateProvider'
 import { AppShell } from '@/components/layout/AppShell'
 import { SplashPage } from '@/pages/child/SplashPage'
 import { HomePage } from '@/pages/child/HomePage'
@@ -14,7 +14,7 @@ import { WeeklyReportPage } from '@/pages/parent/WeeklyReportPage'
 
 export default function App() {
   return (
-    <SessionProvider>
+    <AppStateProvider>
       <Routes>
         {/* 启动页 — 无 chrome */}
         <Route path="/" element={<SplashPage />} />
@@ -34,6 +34,6 @@ export default function App() {
         <Route path="/parent/brief" element={<DailyBriefPage />} />
         <Route path="/parent/report" element={<WeeklyReportPage />} />
       </Routes>
-    </SessionProvider>
+    </AppStateProvider>
   )
 }

@@ -3,7 +3,7 @@ import { PageContainer } from '@/components/layout/PageContainer'
 import { ProgressBar } from '@/components/gamification/ProgressBar'
 import { PointsBadge } from '@/components/gamification/PointsBadge'
 import { CelebrationOverlay } from '@/components/gamification/CelebrationOverlay'
-import { useSessionContext } from '@/hooks/SessionContext'
+import { useAppState } from '@/hooks/AppStateProvider'
 import { REWARDS } from '@/lib/points'
 import type { RewardType } from '@/lib/points'
 
@@ -13,7 +13,7 @@ export function RewardsPage() {
     rewardProgress,
     redeemableRewards,
     doRedeem,
-  } = useSessionContext()
+  } = useAppState()
 
   const [redeemMessage, setRedeemMessage] = useState<string | null>(null)
 
