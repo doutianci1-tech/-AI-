@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>小语AI学习搭子 — 离线</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif;
+        background: #FAFAF9;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 100dvh;
+        text-align: center;
+        padding: 20px;
+        box-sizing: border-box;
+      }
+      .card {
+        background: white;
+        border-radius: 20px;
+        padding: 40px 24px;
+        max-width: 360px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      }
+      .emoji { font-size: 64px; margin-bottom: 16px; }
+      h1 { font-size: 20px; color: #1C1917; margin: 0 0 8px; }
+      p { font-size: 14px; color: #57534E; line-height: 1.6; margin: 0 0 24px; }
+      button {
+        background: #8B5CF6;
+        color: white;
+        border: none;
+        padding: 12px 24px;
+        border-radius: 14px;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:hover { background: #7C3AED; }
+      button:active { transform: scale(0.98); }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="emoji">🐶</div>
+      <h1>哎呀，网络断开了 😵</h1>
+      <p>
+        桅栀（你的AI学习搭子）需要网络才能和你聊天～
+        检查一下WiFi再试试？
+      </p>
+      <button onclick="location.reload()">🔄 重新连接</button>
+    </div>
+  </body>
+</html>
