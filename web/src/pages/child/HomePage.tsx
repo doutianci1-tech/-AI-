@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { EmotionCheckin } from '@/components/shared/EmotionCheckin'
 import { ProgressBar } from '@/components/gamification/ProgressBar'
@@ -5,9 +6,11 @@ import { PointsBadge } from '@/components/gamification/PointsBadge'
 import { StreakIndicator } from '@/components/gamification/StreakIndicator'
 import { useNavigate } from 'react-router-dom'
 import { useAppState } from '@/hooks/AppStateProvider'
+import type { MoodScore } from '@/types'
 
 export function HomePage() {
   const navigate = useNavigate()
+  const [moodChecked, setMoodChecked] = useState(false)
   const {
     currentPhase,
     dayNumber,
@@ -15,10 +18,22 @@ export function HomePage() {
     rewardProgress,
     phaseInfo,
     getSecondSubject,
+    onMoodDowngrade,
+    recordMood,
   } = useAppState()
 
   const secondSubject = getSecondSubject()
   const subjectLabel = secondSubject === 'chinese' ? '语文阅读' : '英语挑战'
+
+  function handleMoodSelect(score: MoodScore) {
+    const today = new Date().toISOString().split('T')[0]
+    recordMood(today, score)
+    // Low mood (1-2) triggers difficulty downgrade for all subjects
+    onMoodDowngrade('math', score <= 2)
+    onMoodDowngrade('chinese', score <= 2)
+    onMoodDowngrade('english', score <= 2)
+    setMoodChecked(true)
+  }
 
   return (
     <PageContainer>
@@ -34,8 +49,8 @@ export function HomePage() {
 
       {/* 心情打卡 */}
       <EmotionCheckin
-        label="今天状态怎么样？给自己打个分🔋"
-        onSelect={(score) => console.log('Mood:', score)}
+        label={moodChecked ? '✅ 已记录今天的心情！' : '今天状态怎么样？给自己打个分🔋'}
+        onSelect={handleMoodSelect}
       />
 
       {/* 统计条 */}

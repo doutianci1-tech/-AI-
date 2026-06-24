@@ -1,8 +1,10 @@
 import { PageContainer } from '@/components/layout/PageContainer'
 import { useNavigate } from 'react-router-dom'
+import { useAppState } from '@/hooks/AppStateProvider'
 
 export function SettingsPage() {
   const navigate = useNavigate()
+  const { difficulty } = useAppState()
 
   return (
     <PageContainer title="⚙️ 设置">
@@ -30,9 +32,9 @@ export function SettingsPage() {
           <h3 className="font-semibold text-text-primary mb-3">学习档案</h3>
           <div className="grid grid-cols-3 gap-3 text-center">
             {[
-              { label: '数学', level: 'L3', color: 'text-math' },
-              { label: '语文', level: 'L2', color: 'text-chinese' },
-              { label: '英语', level: 'L4', color: 'text-english' },
+              { label: '数学', level: `L${difficulty.subjects.math.level}`, color: 'text-math' },
+              { label: '语文', level: `L${difficulty.subjects.chinese.level}`, color: 'text-chinese' },
+              { label: '英语', level: `L${difficulty.subjects.english.level}`, color: 'text-english' },
             ].map((s) => (
               <div key={s.label} className="bg-surface-0 rounded-xl p-3">
                 <p className={`text-lg font-bold ${s.color}`}>{s.level}</p>

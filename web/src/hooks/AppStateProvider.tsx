@@ -1,13 +1,21 @@
 /**
  * AppStateProvider — 全局应用状态
  *
- * 组合 SessionContext + 错题卡片 + 粗心账 + 难度。
+ * 组合 SessionContext + 积分 + 错题卡片 + 粗心账 + 难度 + 提醒 + 报告。
  * 所有状态通过 React Context 向下传递，各页面按需消费。
  *
  * 数据库接入后，只需替换此 Provider 内部的存储层即可。
  */
 
-import { createContext, useContext, useState, useCallback, type ReactNode } from 'react'
+import {
+  createContext,
+  useContext,
+  useState,
+  useCallback,
+  useEffect,
+  useRef,
+  type ReactNode,
+} from 'react'
 import { useSession, type SessionPhase, type PhaseInfo, getSecondSubject } from './useSession'
 import {
   createPointsState,
@@ -56,6 +64,45 @@ import {
   type DifficultyLevel,
   type SubjectKey,
 } from '@/lib/difficulty'
+import {
+  createAlertsState,
+  checkAlertTriggers,
+  applyAlerts,
+  resolveAlert,
+  getUnresolvedAlerts,
+  getAlertsByLevel,
+  type AlertsState,
+} from '@/lib/alerts'
+import { recordMood, type DailyStats } from '@/lib/reports'
+import type { Alert, MoodScore } from '@/types'
+
+// ===== localStorage keys =====
+
+const STORAGE_KEYS = {
+  points: 'xiaoyu_points',
+  errorCards: 'xiaoyu_error_cards',
+  carelessLedger: 'xiaoyu_careless_ledger',
+  difficulty: 'xiaoyu_difficulty',
+  alerts: 'xiaoyu_alerts',
+  moodHistory: 'xiaoyu_mood_history',
+  dailyStats: 'xiaoyu_daily_stats',
+} as const
+
+// ===== localStorage helpers =====
+
+function loadFromStorage<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key)
+    if (raw) return JSON.parse(raw) as T
+  } catch { /* ignore parse errors */ }
+  return fallback
+}
+
+function saveToStorage(key: string, value: unknown): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(value))
+  } catch { /* quota exceeded — silently skip */ }
+}
 
 // ===== 完整应用状态 =====
 
@@ -118,6 +165,20 @@ export interface AppState {
   getEffectiveSubjectLevel: (subject: SubjectKey) => DifficultyLevel
   onMoodDowngrade: (subject: SubjectKey, downgrade: boolean) => void
   onClearMoodDowngrade: () => void
+
+  // 提醒
+  alertsState: AlertsState
+  unresolvedAlerts: Alert[]
+  alertsByLevel: Alert[]
+  doResolveAlert: (alertId: string) => void
+  checkAlerts: () => void
+
+  // 心情记录
+  recordMood: (date: string, moodIn: MoodScore, moodOut?: MoodScore) => void
+
+  // 每日统计历史
+  dailyStatsHistory: DailyStats[]
+  saveDailyStats: (stats: DailyStats) => void
 }
 
 const AppStateContext = createContext<AppState | null>(null)
@@ -137,8 +198,17 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     isOverTime,
   } = useSession({ dayNumber, autoStart: true })
 
-  // --- 积分 ---
-  const [points, setPoints] = useState<PointsState>(createPointsState())
+  // --- 积分 (with localStorage) ---
+  const [points, setPoints] = useState<PointsState>(() =>
+    loadFromStorage(STORAGE_KEYS.points, createPointsState()),
+  )
+  // persist points on change
+  const pointsRef = useRef(points)
+  pointsRef.current = points
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.points, pointsRef.current)
+  }, [points])
+
   const addPoints = useCallback((action: PointsAction) => {
     setPoints((prev) => awardPoints(prev, action))
   }, [])
@@ -157,8 +227,16 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const rewardProgress = calcRewardProgress(points)
   const redeemableRewards = canRedeem(points)
 
-  // --- 错题卡片 ---
-  const [errorCards, setErrorCards] = useState<ErrorCardsState>(createErrorCardsState())
+  // --- 错题卡片 (with localStorage) ---
+  const [errorCards, setErrorCards] = useState<ErrorCardsState>(() =>
+    loadFromStorage(STORAGE_KEYS.errorCards, createErrorCardsState()),
+  )
+  const errorCardsRef = useRef(errorCards)
+  errorCardsRef.current = errorCards
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.errorCards, errorCardsRef.current)
+  }, [errorCards])
+
   const addErrorCard = useCallback(
     (data: Parameters<typeof createCard>[1]) => {
       const { state: newState, card } = createCard(errorCards, data)
@@ -189,10 +267,16 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     [errorCards],
   )
 
-  // --- 粗心账 ---
-  const [carelessLedger, setCarelessLedger] = useState<CarelessLedgerState>(
-    createCarelessLedgerState(),
+  // --- 粗心账 (with localStorage) ---
+  const [carelessLedger, setCarelessLedger] = useState<CarelessLedgerState>(() =>
+    loadFromStorage(STORAGE_KEYS.carelessLedger, createCarelessLedgerState()),
   )
+  const carelessRef = useRef(carelessLedger)
+  carelessRef.current = carelessLedger
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.carelessLedger, carelessRef.current)
+  }, [carelessLedger])
+
   const addCarelessEntry = useCallback(
     (data: { subject: string; problemId: string; pointsLost?: number }) => {
       setCarelessLedger((prev) => recordCareless(prev, data))
@@ -204,8 +288,16 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const carelessChange = getWeekOverWeekChange(carelessLedger)
   const carelessReport = generateCarelessReport(carelessLedger)
 
-  // --- 难度 ---
-  const [difficulty, setDifficulty] = useState<DifficultyState>(createDifficultyState())
+  // --- 难度 (with localStorage) ---
+  const [difficulty, setDifficulty] = useState<DifficultyState>(() =>
+    loadFromStorage(STORAGE_KEYS.difficulty, createDifficultyState()),
+  )
+  const diffRef = useRef(difficulty)
+  diffRef.current = difficulty
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.difficulty, diffRef.current)
+  }, [difficulty])
+
   const recordProblemResult = useCallback(
     (subject: SubjectKey, result: { correct: boolean; isCareless: boolean }) => {
       const outcome = recordResult(difficulty, subject, result)
@@ -227,6 +319,83 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const onClearMoodDowngrade = useCallback(() => {
     setDifficulty((prev) => clearMoodDowngrade(prev))
   }, [])
+
+  // --- 提醒 (with localStorage) ---
+  const [alertsState, setAlertsState] = useState<AlertsState>(() =>
+    loadFromStorage(STORAGE_KEYS.alerts, createAlertsState()),
+  )
+  const alertsRef = useRef(alertsState)
+  alertsRef.current = alertsState
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.alerts, alertsRef.current)
+  }, [alertsState])
+
+  const checkAlerts = useCallback(() => {
+    setAlertsState((prev) => {
+      const result = checkAlertTriggers({
+        recentMoods: [],
+        recentCompletions: [],
+        totalPoints: pointsRef.current.totalPoints,
+        redeemableRewards: canRedeem(pointsRef.current),
+      })
+      return applyAlerts(prev, result)
+    })
+  }, [])
+
+  const doResolveAlert = useCallback((alertId: string) => {
+    setAlertsState((prev) => resolveAlert(prev, alertId))
+  }, [])
+
+  const unresolvedAlerts = getUnresolvedAlerts(alertsState)
+  const alertsByLevel = getAlertsByLevel(alertsState)
+
+  // --- 心情记录 (with localStorage) ---
+  const [moodHistory, setMoodHistory] = useState<Array<{ date: string; moodIn: MoodScore; moodOut?: MoodScore }>>(() =>
+    loadFromStorage(STORAGE_KEYS.moodHistory, []),
+  )
+  const moodRef = useRef(moodHistory)
+  moodRef.current = moodHistory
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.moodHistory, moodRef.current)
+  }, [moodHistory])
+
+  const handleRecordMood = useCallback((date: string, moodIn: MoodScore, moodOut?: MoodScore) => {
+    setMoodHistory((prev) => {
+      const existing = prev.findIndex((m) => m.date === date)
+      if (existing >= 0) {
+        const updated = [...prev]
+        updated[existing] = { date, moodIn, moodOut: moodOut ?? updated[existing].moodOut }
+        return updated
+      }
+      return [...prev, { date, moodIn, moodOut }]
+    })
+    // Also record to the reports module (in-memory)
+    recordMood(date, moodIn, moodOut)
+  }, [])
+
+  // --- 每日统计历史 (with localStorage) ---
+  const [dailyStatsHistory, setDailyStatsHistory] = useState<DailyStats[]>(() =>
+    loadFromStorage(STORAGE_KEYS.dailyStats, []),
+  )
+  const statsRef = useRef(dailyStatsHistory)
+  statsRef.current = dailyStatsHistory
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.dailyStats, statsRef.current)
+  }, [dailyStatsHistory])
+
+  const handleSaveDailyStats = useCallback((stats: DailyStats) => {
+    setDailyStatsHistory((prev) => {
+      const idx = prev.findIndex((d) => d.date === stats.date)
+      if (idx >= 0) {
+        const updated = [...prev]
+        updated[idx] = stats
+        return updated
+      }
+      return [...prev, stats]
+    })
+  }, [])
+
+  // ===== Build context value =====
 
   const value: AppState = {
     currentPhase: state.currentPhase,
@@ -272,6 +441,16 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     getEffectiveSubjectLevel: (s) => getEffectiveLevel(difficulty, s),
     onMoodDowngrade,
     onClearMoodDowngrade,
+
+    alertsState,
+    unresolvedAlerts,
+    alertsByLevel,
+    doResolveAlert,
+    checkAlerts,
+
+    recordMood: handleRecordMood,
+    dailyStatsHistory,
+    saveDailyStats: handleSaveDailyStats,
   }
 
   return (

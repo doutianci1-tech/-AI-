@@ -177,6 +177,129 @@ export async function generateProblem(
   return response.json()
 }
 
+// ===== 报告生成 =====
+
+export interface DailyReportRequest {
+  type: 'daily'
+  student: StudentProfile
+  stats: {
+    date: string
+    dayNumber: number
+    moodLabel: string
+    mathCompleted: number
+    mathCorrect: number
+    secondSubject: string
+    secondCompleted: number
+    secondCorrect: number
+    cardsCreated: number
+    pointsEarned: number
+    totalPoints: number
+    streakDays: number
+    moodIn: number | null
+    moodOut: number | null
+  }
+}
+
+export interface DailyReportNarrative {
+  highlight: string
+  concern: string | null
+  suggestion: string | null
+}
+
+export interface WeeklyReportRequest {
+  type: 'weekly'
+  student: StudentProfile
+  stats: {
+    weekNumber: number
+    weekStart: string
+    weekEnd: string
+    daysCompleted: number
+    totalDays: number
+    mathRate: number
+    chineseRate: number
+    englishRate: number
+    lastWeekMathRate: number | null
+    lastWeekChineseRate: number | null
+    lastWeekEnglishRate: number | null
+    carelessPoints: number
+    lastWeekCarelessPoints: number
+    carelessTrend: string
+    cardsCreated: number
+    cardsGraduated: number
+    totalCards: number
+    pointsEarned: number
+    totalPoints: number
+    avgMood: number
+    streakDays: number
+    mathLevelStart: number
+    mathLevelEnd: number
+    chineseLevelStart: number
+    chineseLevelEnd: number
+    englishLevelStart: number
+    englishLevelEnd: number
+    rewardProgress: {
+      milkTea: number
+      bbq: number
+      puppy: number
+    }
+  }
+}
+
+export interface WeeklyReportNarrative {
+  summary: string
+  mathNote: string
+  chineseNote: string
+  englishNote: string
+  methodGrowth: string
+  carelessNote: string
+  inductionNote: string
+  moodSummary: string
+  moodHigh: string
+  moodLow: string | null
+  moodWarning: string | null
+  suggestions: string[]
+  nextWeek: {
+    math: string
+    chinese: string
+    english: string
+    special: string | null
+  }
+}
+
+export async function generateDailyReport(
+  req: DailyReportRequest,
+): Promise<DailyReportNarrative> {
+  const response = await fetch('/api/report', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(req),
+  })
+
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({ error: '日报生成失败' }))
+    throw new Error(err.error || `API 错误 (${response.status})`)
+  }
+
+  return response.json()
+}
+
+export async function generateWeeklyReport(
+  req: WeeklyReportRequest,
+): Promise<WeeklyReportNarrative> {
+  const response = await fetch('/api/report', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(req),
+  })
+
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({ error: '周报生成失败' }))
+    throw new Error(err.error || `API 错误 (${response.status})`)
+  }
+
+  return response.json()
+}
+
 /**
  * 判题 — DeepSeek 判断对错并分类（correct/careless/dontknow）
  */

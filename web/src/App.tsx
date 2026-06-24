@@ -1,6 +1,7 @@
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, Navigate, Outlet } from 'react-router-dom'
 import { AppStateProvider } from '@/hooks/AppStateProvider'
 import { AppShell } from '@/components/layout/AppShell'
+import { ParentLayout } from '@/components/layout/ParentLayout'
 import { SplashPage } from '@/pages/child/SplashPage'
 import { HomePage } from '@/pages/child/HomePage'
 import { ChatPage } from '@/pages/child/ChatPage'
@@ -11,15 +12,23 @@ import { SettingsPage } from '@/pages/child/SettingsPage'
 import { ParentLoginPage } from '@/pages/parent/ParentLoginPage'
 import { DailyBriefPage } from '@/pages/parent/DailyBriefPage'
 import { WeeklyReportPage } from '@/pages/parent/WeeklyReportPage'
+import { AlertsPage } from '@/pages/parent/AlertsPage'
+
+/** Simple route guard: checks if parent is authenticated */
+function ProtectedParentRoute() {
+  const authed = sessionStorage.getItem('parent_authed') === 'true'
+  if (!authed) return <Navigate to="/parent" replace />
+  return <Outlet />
+}
 
 export default function App() {
   return (
     <AppStateProvider>
       <Routes>
-        {/* 启动页 — 无 chrome */}
+        {/* Splash — no chrome */}
         <Route path="/" element={<SplashPage />} />
 
-        {/* 孩子端 — 包裹在 AppShell 内 */}
+        {/* Child side — wrapped in AppShell */}
         <Route element={<AppShell />}>
           <Route path="/home" element={<HomePage />} />
           <Route path="/chat" element={<ChatPage />} />
@@ -29,10 +38,17 @@ export default function App() {
           <Route path="/settings" element={<SettingsPage />} />
         </Route>
 
-        {/* 家长端 — 独立布局 */}
+        {/* Parent login — standalone */}
         <Route path="/parent" element={<ParentLoginPage />} />
-        <Route path="/parent/brief" element={<DailyBriefPage />} />
-        <Route path="/parent/report" element={<WeeklyReportPage />} />
+
+        {/* Parent side — with navigation tab bar + auth guard */}
+        <Route element={<ProtectedParentRoute />}>
+          <Route element={<ParentLayout />}>
+            <Route path="/parent/brief" element={<DailyBriefPage />} />
+            <Route path="/parent/report" element={<WeeklyReportPage />} />
+            <Route path="/parent/alerts" element={<AlertsPage />} />
+          </Route>
+        </Route>
       </Routes>
     </AppStateProvider>
   )

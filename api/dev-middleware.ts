@@ -9,6 +9,7 @@
 
 import { handleChat } from './chat.js'
 import { handleProblem } from './problem.js'
+import { handleReport } from './report.js'
 
 /** ViteDevServer 的最小类型（避免依赖 vite 包） */
 interface DevServer {
@@ -78,8 +79,42 @@ export function setupApiMiddleware(server: DevServer): void {
     }
   })
 
+  // POST /api/report — 报告生成（日报/周报）
+  server.middlewares.use('/api/report', async (req, res, next) => {
+    if (req.method !== 'POST') {
+      next()
+      return
+    }
+    try {
+      const chunks: Buffer[] = []
+      for await (const chunk of req) {
+        chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk)
+      }
+      const body = Buffer.concat(chunks).toString('utf-8')
+      const response = await handleReport(
+        new Request('http://localhost/api/report', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body,
+        }),
+      )
+      const data = await response.text()
+      res.writeHead(response.status, {
+        'Content-Type': response.headers.get('Content-Type') || 'application/json',
+      })
+      res.end(data)
+    } catch (err) {
+      console.error('[api] report error:', err)
+      if (!res.headersSent) {
+        res.writeHead(500, { 'Content-Type': 'application/json' })
+        res.end(JSON.stringify({ error: 'Internal server error' }))
+      }
+    }
+  })
+
   console.log('[api] ✓ API 路由已挂载到 Vite dev server')
   console.log('[api]   POST /api/chat    → DeepSeek 流式对话')
   console.log('[api]   POST /api/problem → 出题 + 判题')
+  console.log('[api]   POST /api/report  → 报告生成（日报/周报）')
   console.log('[api]   GET  /api/health   → 健康检查')
 }
