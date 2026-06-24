@@ -1,10 +1,19 @@
+import { useState } from 'react'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { useNavigate } from 'react-router-dom'
 import { useAppState } from '@/hooks/AppStateProvider'
+import { THEMES, getTheme, setTheme, type ThemeConfig } from '@/lib/theme'
+import { cn } from '@/lib/utils'
 
 export function SettingsPage() {
   const navigate = useNavigate()
   const { difficulty } = useAppState()
+  const [currentThemeId, setCurrentThemeId] = useState(getTheme)
+
+  function handleThemeChange(theme: ThemeConfig) {
+    setTheme(theme.id)
+    setCurrentThemeId(theme.id)
+  }
 
   return (
     <PageContainer title="⚙️ 设置">
@@ -44,6 +53,36 @@ export function SettingsPage() {
           </div>
         </div>
 
+        {/* 主题选择 */}
+        <div className="bg-surface-1 rounded-2xl p-5">
+          <h3 className="font-semibold text-text-primary mb-3">🎨 界面主题</h3>
+          <p className="text-xs text-text-tertiary mb-3">选一个你喜欢的颜色吧～</p>
+          <div className="grid grid-cols-5 gap-2">
+            {THEMES.map((theme) => (
+              <button
+                key={theme.id}
+                onClick={() => handleThemeChange(theme)}
+                className={cn(
+                  'flex flex-col items-center gap-1 p-2 rounded-xl transition-all active:scale-95',
+                  currentThemeId === theme.id
+                    ? 'bg-brand-100 ring-2 ring-brand-400'
+                    : 'bg-surface-0 hover:bg-surface-2',
+                )}
+              >
+                <span className="text-xl">{theme.emoji}</span>
+                <span className="text-[10px] font-medium text-text-secondary">
+                  {theme.name}
+                </span>
+                {/* Color preview dot */}
+                <span
+                  className="w-4 h-4 rounded-full border border-white/50"
+                  style={{ backgroundColor: theme.vars['--theme-brand-500'] }}
+                />
+              </button>
+            ))}
+          </div>
+        </div>
+
         {/* 家长入口 */}
         <button
           onClick={() => navigate('/parent')}
@@ -53,7 +92,7 @@ export function SettingsPage() {
         </button>
 
         <p className="text-center text-xs text-text-tertiary py-4">
-          小语AI学习搭子 v0.1.0
+          小语AI学习搭子 v0.2.0
         </p>
       </div>
     </PageContainer>

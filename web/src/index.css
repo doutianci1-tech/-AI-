@@ -3,17 +3,22 @@
 
 /* ===== 设计 Token ===== */
 @theme {
-  /* --- 品牌主色（紫色系） --- */
-  --color-brand-50: #F5F3FF;
-  --color-brand-100: #EDE9FE;
-  --color-brand-200: #DDD6FE;
-  --color-brand-300: #C4B5FD;
-  --color-brand-400: #A78BFA;
-  --color-brand-500: #8B5CF6;
-  --color-brand-600: #7C3AED;
-  --color-brand-700: #6D28D9;
-  --color-brand-800: #5B21B6;
-  --color-brand-900: #4C1D95;
+  /* --- 品牌主色（紫色系 — 支持动态主题） --- */
+  --color-brand-50: var(--theme-brand-50, #F5F3FF);
+  --color-brand-100: var(--theme-brand-100, #EDE9FE);
+  --color-brand-200: var(--theme-brand-200, #DDD6FE);
+  --color-brand-300: var(--theme-brand-300, #C4B5FD);
+  --color-brand-400: var(--theme-brand-400, #A78BFA);
+  --color-brand-500: var(--theme-brand-500, #8B5CF6);
+  --color-brand-600: var(--theme-brand-600, #7C3AED);
+  --color-brand-700: var(--theme-brand-700, #6D28D9);
+  --color-brand-800: var(--theme-brand-800, #5B21B6);
+  --color-brand-900: var(--theme-brand-900, #4C1D95);
+
+  /* --- 深色导航区（支持动态主题） --- */
+  --color-dark-700: var(--theme-dark-700, #4338CA);
+  --color-dark-800: var(--theme-dark-800, #312E81);
+  --color-dark-900: var(--theme-dark-900, #1E1B4B);
 
   /* --- 温暖强调色（琥珀系） --- */
   --color-warm-50: #FFFBEB;
@@ -51,11 +56,6 @@
   --color-text-primary: #1C1917;
   --color-text-secondary: #57534E;
   --color-text-tertiary: #A8A29E;
-
-  /* --- 深色导航区 --- */
-  --color-dark-700: #4338CA;
-  --color-dark-800: #312E81;
-  --color-dark-900: #1E1B4B;
 
   /* --- 字体 --- */
   --font-sans: 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif;

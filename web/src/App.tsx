@@ -8,6 +8,7 @@ import { ChatPage } from '@/pages/child/ChatPage'
 import { ErrorCardsPage } from '@/pages/child/ErrorCardsPage'
 import { CardDetailPage } from '@/pages/child/CardDetailPage'
 import { RewardsPage } from '@/pages/child/RewardsPage'
+import { TopicMapPage } from '@/pages/child/TopicMapPage'
 import { SettingsPage } from '@/pages/child/SettingsPage'
 import { ParentLoginPage } from '@/pages/parent/ParentLoginPage'
 import { DailyBriefPage } from '@/pages/parent/DailyBriefPage'
@@ -34,6 +35,7 @@ export default function App() {
           <Route path="/chat" element={<ChatPage />} />
           <Route path="/cards" element={<ErrorCardsPage />} />
           <Route path="/cards/:cardId" element={<CardDetailPage />} />
+          <Route path="/topic-map" element={<TopicMapPage />} />
           <Route path="/rewards" element={<RewardsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Route>

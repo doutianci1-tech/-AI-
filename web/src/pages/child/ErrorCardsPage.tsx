@@ -57,6 +57,19 @@ export function ErrorCardsPage() {
         </div>
       </div>
 
+      {/* 题型地图入口 */}
+      {totalCardCount > 0 && (
+        <button
+          onClick={() => navigate('/topic-map')}
+          className="w-full mb-4 p-3 rounded-xl bg-gradient-to-r from-brand-100 to-warm-50 border border-brand-200 text-sm font-medium text-brand-700 hover:from-brand-200 hover:to-warm-100 transition-all active:scale-[0.98] flex items-center justify-center gap-2"
+        >
+          🗺️ 查看题型地图
+          <span className="text-xs text-text-tertiary font-normal">
+            — 看看你的知识领地！
+          </span>
+        </button>
+      )}
+
       {/* 学科筛选 */}
       <div className="flex gap-2 mb-3 overflow-x-auto">
         {subjectTabs.map((tab) => (
