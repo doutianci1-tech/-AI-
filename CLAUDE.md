@@ -115,7 +115,7 @@ DeepSeek 的 system prompt **每轮动态组装**：
 - [x] Phase 0：项目脚手架 + DeepSeek 跑通
 - [x] Phase 1：核心对话 + 每日流程 + 基础积分（MVP）
 - [x] Phase 2：错题卡片 + 间隔重做 + 粗心账 + 难度等级
-- [ ] Phase 3：家长报告 + 异常提醒
-- [ ] Phase 4：打磨（画板/题型地图/奖励商店/加入阳阳）
+- [x] Phase 3：家长报告 + 异常提醒 + localStorage 持久化 + 关键断线修复
+- [ ] Phase 4：打磨（画板/题型地图/奖励商店/语音输入/加入阳阳）
 
 > 每完成一个 Phase，把对应的 [ ] 改成 [x]。
