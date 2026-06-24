@@ -204,6 +204,11 @@ ${correctAnswerLine}
   }
 }
 
+// Vercel Serverless Function 默认导出
+export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  return handleProblem(req, res)
+}
+
 // ===== 工具 =====
 
 function subjectLabel(subject: string): string {

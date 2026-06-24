@@ -28,10 +28,7 @@ interface DevServer {
 export function setupApiMiddleware(server: DevServer): void {
   // POST /api/chat — 核心聊天端点（流式 SSE）
   server.middlewares.use('/api/chat', async (req, res, next) => {
-    if (req.method !== 'POST') {
-      next()
-      return
-    }
+    if (req.method !== 'POST') { next(); return }
     try {
       await handleChat(req, res)
     } catch (err) {
@@ -45,29 +42,15 @@ export function setupApiMiddleware(server: DevServer): void {
 
   // GET /api/health — 健康检查
   server.middlewares.use('/api/health', (_req, res) => {
-    const hasDeepSeek =
-      !!process.env['DEEPSEEK_API_KEY'] &&
-      process.env['DEEPSEEK_API_KEY'] !== 'sk-your-key-here'
-    const hasSupabase =
-      !!process.env['SUPABASE_URL'] &&
-      process.env['SUPABASE_URL'] !== 'https://your-project.supabase.co'
-
+    const hasDeepSeek = !!process.env['DEEPSEEK_API_KEY'] && process.env['DEEPSEEK_API_KEY'] !== 'sk-your-key-here'
+    const hasSupabase = !!process.env['SUPABASE_URL'] && process.env['SUPABASE_URL'] !== 'https://your-project.supabase.co'
     res.writeHead(200, { 'Content-Type': 'application/json' })
-    res.end(
-      JSON.stringify({
-        status: 'ok',
-        deepseek: hasDeepSeek,
-        supabase: hasSupabase,
-      }),
-    )
+    res.end(JSON.stringify({ status: 'ok', deepseek: hasDeepSeek, supabase: hasSupabase }))
   })
 
   // POST /api/problem — 出题 + 判题
   server.middlewares.use('/api/problem', async (req, res, next) => {
-    if (req.method !== 'POST') {
-      next()
-      return
-    }
+    if (req.method !== 'POST') { next(); return }
     try {
       await handleProblem(req, res)
     } catch (err) {
@@ -81,28 +64,9 @@ export function setupApiMiddleware(server: DevServer): void {
 
   // POST /api/report — 报告生成（日报/周报）
   server.middlewares.use('/api/report', async (req, res, next) => {
-    if (req.method !== 'POST') {
-      next()
-      return
-    }
+    if (req.method !== 'POST') { next(); return }
     try {
-      const chunks: Buffer[] = []
-      for await (const chunk of req) {
-        chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk)
-      }
-      const body = Buffer.concat(chunks).toString('utf-8')
-      const response = await handleReport(
-        new Request('http://localhost/api/report', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body,
-        }),
-      )
-      const data = await response.text()
-      res.writeHead(response.status, {
-        'Content-Type': response.headers.get('Content-Type') || 'application/json',
-      })
-      res.end(data)
+      await handleReport(req, res)
     } catch (err) {
       console.error('[api] report error:', err)
       if (!res.headersSent) {

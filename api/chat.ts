@@ -120,6 +120,11 @@ export async function handleChat(
   res.end()
 }
 
+// Vercel Serverless Function 默认导出
+export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  return handleChat(req, res)
+}
+
 /** 读取 HTTP 请求体 */
 function readBody(req: IncomingMessage): Promise<string> {
   return new Promise((resolve, reject) => {

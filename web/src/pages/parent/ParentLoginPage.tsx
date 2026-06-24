@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom'
 import { useState } from 'react'
 
 // Simple PIN stored in env or hardcoded. In production, use Supabase Auth.
-const PARENT_PIN = '2024'
+const PARENT_PIN = '2026'
 
 export function ParentLoginPage() {
   const navigate = useNavigate()

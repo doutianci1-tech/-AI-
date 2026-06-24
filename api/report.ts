@@ -6,6 +6,7 @@
  * 代码聚合数据 + DeepSeek 写叙述 = 铁律 1 的混合模式。
  */
 
+import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { DeepSeekMessage } from './_lib/deepseek.js'
 import { callDeepSeek } from './_lib/deepseek.js'
 
@@ -37,7 +38,6 @@ interface DailyReportRequest {
     moodIn: number | null
     moodOut: number | null
   }
-  /** 最近几天的情绪趋势 */
   recentMoods?: Array<{ date: string; score: number }>
 }
 
@@ -96,8 +96,7 @@ async function generateDailyNarrative(
 ): Promise<{ highlight: string; concern: string | null; suggestion: string | null }> {
   const { student, stats } = req
 
-  const systemPrompt = `你是一位温暖、专业的家长沟通官。你的受众是孩子的哥哥嫂子（日常照看者），文化程度可能有限。
-你的口吻像微信聊天一样自然，用大白话，不用任何教育术语。
+  const systemPrompt = `你是一位温暖、专业的家长沟通官。你的受众是孩子的哥哥嫂子（日常照看者），文化程度可能有限。你的口吻像微信聊天一样自然，用大白话，不用任何教育术语。
 
 ## 核心原则
 - 先说好消息，再说问题（如果有）
@@ -187,9 +186,7 @@ async function generateWeeklyNarrative(
 }> {
   const { student, stats } = req
 
-  const systemPrompt = `你是一位温暖、专业的学习分析师。你为孩子的叔叔（远程指导者）写周报。
-口吻可以比日报稍微专业一点，但仍然说人话。
-给数据、给趋势、给判断依据。你需要标出"哪里需要家长介入"。
+  const systemPrompt = `你是一位温暖、专业的学习分析师。你为孩子的叔叔（远程指导者）写周报。口吻可以比日报稍微专业一点，但仍然说人话。给数据、给趋势、给判断依据。你需要标出"哪里需要家长介入"。
 
 ## 核心原则
 - "一句话总结"是最重要的一行，准确、具体、正面
@@ -205,7 +202,7 @@ async function generateWeeklyNarrative(
   "mathNote": "数学本周学了什么、掌握好的、还需巩固的、下周计划（连贯的1-2段话）",
   "chineseNote": "语文同上",
   "englishNote": "英语同上",
-  "methodGrowth": "学习方法能力的变化，用大白话描述（如'上周她还直接看答案，这周能自己试归类了'）",
+  "methodGrowth": "学习方法能力的变化，用大白话描述",
   "carelessNote": "粗心趋势的描述",
   "inductionNote": "归纳习惯的描述",
   "moodSummary": "整体情绪状态描述",
@@ -302,44 +299,66 @@ function fallbackWeeklyNarrative(stats: WeeklyReportRequest['stats']) {
   }
 }
 
-// ===== 主处理器 =====
+// ===== Handler (Node.js 风格，兼容 Vercel Serverless) =====
 
-export async function handleReport(req: Request): Promise<Response> {
+export async function handleReport(
+  req: IncomingMessage,
+  res: ServerResponse,
+): Promise<void> {
   if (req.method !== 'POST') {
-    return new Response(
-      JSON.stringify({ error: '仅支持 POST 请求' }),
-      { status: 405, headers: { 'Content-Type': 'application/json' } },
-    )
+    res.writeHead(405, { 'Content-Type': 'application/json' })
+    res.end(JSON.stringify({ error: '仅支持 POST 请求' }))
+    return
+  }
+
+  let bodyStr = ''
+  try {
+    bodyStr = await readBody(req)
+  } catch {
+    res.writeHead(400, { 'Content-Type': 'application/json' })
+    res.end(JSON.stringify({ error: 'Invalid request body' }))
+    return
+  }
+
+  let body: ReportRequest
+  try {
+    body = JSON.parse(bodyStr)
+  } catch {
+    res.writeHead(400, { 'Content-Type': 'application/json' })
+    res.end(JSON.stringify({ error: 'Invalid JSON' }))
+    return
   }
 
   try {
-    const body = (await req.json()) as ReportRequest
-
     if (body.type === 'daily') {
       const narrative = await generateDailyNarrative(body)
-      return new Response(JSON.stringify(narrative), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      })
-    }
-
-    if (body.type === 'weekly') {
+      res.writeHead(200, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify(narrative))
+    } else if (body.type === 'weekly') {
       const narrative = await generateWeeklyNarrative(body)
-      return new Response(JSON.stringify(narrative), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      })
+      res.writeHead(200, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify(narrative))
+    } else {
+      res.writeHead(400, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify({ error: `未知报告类型: ${(body as ReportRequest).type}` }))
     }
-
-    return new Response(
-      JSON.stringify({ error: `未知报告类型: ${(body as ReportRequest).type}` }),
-      { status: 400, headers: { 'Content-Type': 'application/json' } },
-    )
   } catch (err) {
     console.error('[report] 处理失败:', err)
-    return new Response(
-      JSON.stringify({ error: '报告生成失败' }),
-      { status: 500, headers: { 'Content-Type': 'application/json' } },
-    )
+    res.writeHead(500, { 'Content-Type': 'application/json' })
+    res.end(JSON.stringify({ error: '报告生成失败' }))
   }
+}
+
+// Vercel Serverless Function 默认导出
+export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  return handleReport(req, res)
+}
+
+function readBody(req: IncomingMessage): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = []
+    req.on('data', (chunk: Buffer) => chunks.push(chunk))
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf-8')))
+    req.on('error', reject)
+  })
 }
